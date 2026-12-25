@@ -134,6 +134,7 @@ test("a course the agent recommends opens as a card, and Gemini is told", async 
   const reply = await page.evaluate(() => sent.find(m => m.toolResponse).toolResponse.functionResponses[0]);
   assert.equal(reply.id, "1");
   assert.ok(reply.response.result);
+  assert.equal(reply.scheduling, "SILENT", "without this the agent talks twice");
 });
 
 test("a course that is only named aloud also opens its card", async t => {
@@ -156,9 +157,9 @@ test("stray tags from the model are kept out of the captions", async t => {
   const page = await openPage(t);
   await startCall(page);
   await caption(page, "AI guide");
-  await page.evaluate(() => sockets[0].emit(say("Bilkul.<device_action> Shuru karte hain---")));
+  await page.evaluate(() => sockets[0].emit(say('Bilkul.<device_action> <function_calls><tool_call>{"course_id":"agents"}</tool_call></function_calls> Shuru karte hain---')));
   await caption(page, "Shuru karte hain");
-  assert.doesNotMatch(await page.textContent("#cap"), /<|---/);
+  assert.equal(await page.textContent("#cap"), "Bilkul. Shuru karte hain");
 });
 
 test("when Google closes the connection, the call resumes where it was", async t => {

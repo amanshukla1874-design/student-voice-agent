@@ -248,6 +248,8 @@ function render(){
  $("speed").textContent=s.length?`Jawab ki speed: ${s.at(-1).toFixed(1)}s, average ${(s.reduce((a,b)=>a+b)/s.length).toFixed(1)}s`:"";
 }
 function setCap(t,user){const c=$("cap"); c.classList.toggle("user",!!user); c.textContent=t.length>170?"… "+t.slice(-165).replace(/^\S*\s/,""):t}
+// The model sometimes writes tool calls or stray tags into its captions.
+const cleanCaption=t=>t.replace(/<(function_calls|tool_call|tool_code)\b[\s\S]*?(<\/\1>|$)/g," ").replace(/<[^<>]{0,60}>?/g," ").replace(/-{3,}/g,"").replace(/\s+/g," ").trim();
 function showErr(t){$("err").hidden=!t; $("err").textContent=t}
 function hideCard(){$("card").hidden=true}
 function showCourse(id){
@@ -382,7 +384,7 @@ function connect(c){
   model:"models/"+(c.backup||model),
   generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voices[c.k]}}}},
   systemInstruction:{parts:[{text:systemPrompt(v,brand)}]},
-  tools:[{functionDeclarations:[{name:"show_course",behavior:"BLOCKING",description:"Shows one course card on the caller's screen.",parameters:{type:"OBJECT",properties:{course_id:{type:"STRING",enum:COURSES.map(x=>x.id)}},required:["course_id"]}}]}],
+  tools:[{functionDeclarations:[{name:"show_course",behavior:"NON_BLOCKING",description:"Shows one course card on the caller's screen.",parameters:{type:"OBJECT",properties:{course_id:{type:"STRING",enum:COURSES.map(x=>x.id)}},required:["course_id"]}}]}],
   realtimeInputConfig:{automaticActivityDetection:{prefixPaddingMs:100,silenceDurationMs:450}},
   inputAudioTranscription:{},outputAudioTranscription:{},
   contextWindowCompression:{slidingWindow:{}},
@@ -421,13 +423,14 @@ function onServer(c,m,resumed){
  if(m.sessionResumptionUpdate?.resumable&&m.sessionResumptionUpdate.newHandle) c.handle=m.sessionResumptionUpdate.newHandle;
  if(m.goAway&&c.handle){const old=c.ws; c.ready=false; connect(c); old.close(); return}
  if(m.toolCall){
-  send(c,{toolResponse:{functionResponses:(m.toolCall.functionCalls||[]).map(f=>({id:f.id,name:f.name,response:f.name==="show_course"&&showCourse(f.args?.course_id)?{result:"Card is on screen. Do not repeat what you already said."}:{error:"Unknown course."}}))}});
+  // SILENT: the agent keeps talking while the card opens, and does not start a second reply about it.
+  send(c,{toolResponse:{functionResponses:(m.toolCall.functionCalls||[]).map(f=>({id:f.id,name:f.name,scheduling:"SILENT",response:f.name==="show_course"&&showCourse(f.args?.course_id)?{result:"Card is on screen."}:{error:"Unknown course."}}))}});
  }
  const s=m.serverContent; if(!s) return;
  if(s.interrupted){stopPlayback(c); c.agentText=""; c.done=false; if(state==="speaking") setState("listening")}
  if(s.inputTranscription?.text){c.retries=0; if(c.newUser!==true){c.userText=""; c.newUser=true} c.userText+=s.inputTranscription.text; if(!c.srcs.size) setCap(c.userText.trim(),true)}
  for(const p of s.modelTurn?.parts||[]) if(p.inlineData?.data) play(c,p.inlineData);
- if(s.outputTranscription?.text){if(c.newUser||c.done){c.agentText=""; c.newUser=false; c.done=false} c.agentText+=s.outputTranscription.text; setCap(c.agentText.replace(/<[^<>]{0,60}>?/g," ").replace(/-{3,}/g,"").trim(),false);
+ if(s.outputTranscription?.text){if(c.newUser||c.done){c.agentText=""; c.newUser=false; c.done=false} c.agentText+=s.outputTranscription.text; setCap(cleanCaption(c.agentText),false);
   // the model sometimes names a course without calling show_course
   const named=COURSES.find(x=>c.agentText.includes(x.title)); if(named&&$("card").hidden&&c.autoCard!==named.id){c.autoCard=named.id; showCourse(named.id)}}
  if(s.turnComplete){c.done=true; c.await=false; if(!c.srcs.size) setState("listening")}

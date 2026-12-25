@@ -49,7 +49,7 @@ Everything is in `index.html`. The content is at the top of the script:
 1. The page turns mic audio into 16 kHz PCM and streams it to Gemini over a WebSocket.
 2. Gemini notices when the student stops speaking (a 450 ms pause) and streams back 24 kHz audio with captions.
 3. If the student speaks over the agent, its audio stops at once.
-4. When the agent recommends a course, it calls the `show_course` tool, which opens the course card.
+4. When the agent recommends a course, it calls the `show_course` tool, which opens the course card while it keeps talking. If it only names a course aloud, the page opens the card anyway.
 5. If Google closes the connection, the call resumes where it was. If `gemini-4-live` runs out of free limit, the call moves to `gemini-live-1`.
 6. If the mic is refused, the page says why, and typed questions still get spoken answers.
 
@@ -74,7 +74,6 @@ On 25 December 2026, 18 recorded questions got a reply 0.8 to 1.25 seconds after
 
 ## Known issues
 
-- After opening a course card, the agent sometimes repeats its last sentence.
 - It has no live information, so it cannot give today's news, weather or scores.
 - Settings can load 234 more Indian voices. Two of the three tried so far put stray tags in the transcript, so the standard voices are the default.
 
