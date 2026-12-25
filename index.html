@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI Voice Guide: 3 versions</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Mukta:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffd9a8;--ink:#3b0d2a;--accent:#b3124f;--on-accent:#fff;--panel:#fff3e2;--line:#3b0d2a33}
+body[data-v="arjun"]{--bg:#0d2f33;--ink:#f5e6c4;--accent:#e9b44c;--on-accent:#1d1a0c;--panel:#143f44;--line:#f5e6c433}
+body[data-v="meera"]{--bg:#d5efdf;--ink:#0f3a2b;--accent:#c93a1e;--on-accent:#fff;--panel:#effaf3;--line:#0f3a2b33}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:500 17px/1.5 Mukta,"Noto Sans Devanagari",system-ui,sans-serif;transition:background .6s,color .6s;display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:100dvh;height:100dvh;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+header{display:flex;align-items:center;gap:16px;padding:14px 20px;z-index:2}
+.brand{font:700 22px/1 "Baloo 2",Mukta,sans-serif;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{display:flex;gap:4px;border:1.5px solid var(--line);border-radius:14px;padding:4px}
+.tabs button{border:0;background:none;border-radius:10px;padding:6px 16px;line-height:1.2;text-align:left}
+.tabs button b{display:block;font:600 17px/1.2 "Baloo 2",Mukta,sans-serif}
+.tabs button span{font-size:13px}
+.tabs button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.side{flex:1;display:flex;justify-content:flex-end}
+.quiet{border:1.5px solid var(--line);background:none;border-radius:12px;padding:8px 14px}
+main{position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.say{position:absolute;left:0;right:0;bottom:0;padding:0 20px;text-align:center;pointer-events:none}
+.status{font:600 26px/1.25 "Baloo 2",Mukta,sans-serif;margin:0}
+.cap{max-width:44ch;margin:6px auto 0;min-height:3em;font-size:18px;text-wrap:pretty}
+.cap.user{opacity:.85;font-style:italic}
+.card{position:absolute;right:20px;top:8px;width:min(330px,calc(100vw - 40px));background:var(--panel);border-radius:16px;padding:18px 20px;box-shadow:0 10px 30px #0003;max-height:calc(100% - 16px);overflow:auto;animation:in .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{transform:translateY(14px);opacity:0}}
+.card h2{font:600 21px/1.2 "Baloo 2",Mukta,sans-serif;margin:0 28px 6px 0}
+.card p{margin:0 0 8px;font-size:15.5px}.card ul{margin:0 0 10px;padding-left:18px;font-size:15.5px}
+.card .note{font-size:14px;border-top:1.5px solid var(--line);padding-top:8px;margin:0}
+.x{position:absolute;right:10px;top:10px;border:0;background:none;font-size:22px;line-height:1;padding:6px 9px}
+footer{padding:14px 20px calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr);gap:14px;justify-items:center;z-index:2}
+.chips{display:flex;gap:8px;max-width:100%;overflow-x:auto;padding:3px;scrollbar-width:none}
+.chips button{white-space:nowrap;border:1.5px solid var(--line);background:none;border-radius:12px;padding:7px 14px;font-size:15.5px}
+.ctl{display:flex;gap:10px;align-items:center}
+.call{border:0;border-radius:18px;background:var(--accent);color:var(--on-accent);font:600 20px/1 "Baloo 2",Mukta,sans-serif;padding:19px 30px 16px;transition:transform .15s}
+.call:active{transform:scale(.97)}
+.ctl .quiet{padding:13px 18px}
+.typed{display:flex;gap:8px;width:min(560px,100%)}
+.typed input{flex:1;min-width:0;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel)}
+.typed input::placeholder{color:inherit;opacity:.75}
+.speed{font-size:15px;min-height:1.5em;font-variant-numeric:tabular-nums}
+.err{background:var(--panel);border-left:5px solid var(--accent);border-radius:8px;padding:10px 16px;max-width:60ch;font-size:16px;overflow-wrap:anywhere}
+dialog{border:0;border-radius:20px;background:var(--panel);color:var(--ink);padding:26px;width:min(480px,calc(100vw - 28px));max-height:calc(100dvh - 28px)}
+dialog::backdrop{background:#0007}
+dialog h1{font:600 26px/1.2 "Baloo 2",Mukta,sans-serif;margin:0 0 8px}
+dialog p{margin:0 0 14px}dialog a{color:inherit;font-weight:600}
+label{display:block;font-weight:600;margin:0 0 14px}
+label input,label select{display:block;width:100%;margin-top:4px;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-weight:500}
+select option{color:#111;background:#fff}
+dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+dialog .main{border:0;border-radius:12px;background:var(--accent);color:var(--on-accent);padding:11px 20px;font-weight:600}
+.small{font-size:15px}
+@media(max-width:760px){
+ header{flex-wrap:wrap;gap:10px;padding:12px 14px}.tabs{order:3;width:100%}.tabs button{flex:1;padding:6px 8px;text-align:center}.side{flex:none}
+ .status{font-size:22px}.cap{font-size:16.5px}.card{right:14px;left:14px;width:auto}
+ .chips{justify-self:stretch}
+}
+@media(max-height:620px){.chips{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body data-v="riya">
+<header>
+  <div class="brand" id="brand"></div>
+  <div class="tabs" id="tabs" role="group" aria-label="Version chuniye"></div>
+  <div class="side"><button class="quiet" id="openSet">Settings</button></div>
+</header>
+<main>
+  <canvas id="cv" aria-hidden="true"></canvas>
+  <section class="card" id="card" hidden aria-live="polite"></section>
+  <div class="say"><p class="status" id="status" role="status"></p><p class="cap" id="cap"></p></div>
+</main>
+<footer>
+  <div class="err" id="err" role="alert" hidden></div>
+  <div class="chips" id="chips"></div>
+  <form class="typed" id="typedForm"><input id="typed" maxlength="400" autocomplete="off" placeholder="Koi bhi sawaal likhkar bhi pooch sakte hain" aria-label="Apna sawaal likhein"><button class="quiet">Poochiye</button></form>
+  <div class="ctl">
+    <button class="quiet" id="mute" hidden aria-pressed="false">Mic band karein</button>
+    <button class="call" id="call">Baat shuru karein</button>
+    <button class="quiet" id="look">Animation dekhein</button>
+  </div>
+  <div class="speed" id="speed"></div>
+</footer>
+
+<dialog id="set">
+  <form method="dialog" id="setForm">
+    <h1>Settings</h1>
+    <p id="keyHelp">Baat karne ke liye Google AI Studio ki free API key chahiye. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Key yahan banayein</a>, phir neeche paste karein.</p>
+    <label>API key<input id="key" type="password" autocomplete="off" spellcheck="false"></label>
+    <p class="small"><span id="keyWhere">Key sirf is browser tab mein rehti hai aur seedha Google ko jaati hai.</span> Free key par Google baatcheet ko apne products sudharne ke liye use karta hai, isliye private jaankari na bolein.</p>
+    <label>Brand ka naam<input id="brandIn" maxlength="40"></label>
+    <label>Is version ki awaaz<select id="voice"></select></label>
+    <button type="button" class="quiet" id="moreVoices">Indian awaazein load karein</button>
+    <p class="small" id="voiceMsg" role="status"></p>
+    <label>Model<select id="model">
+      <option value="gemini-4-live">Gemini 4 Live (free)</option>
+      <option value="gemini-live-1">Gemini Live 1 (paid key lag sakti hai)</option>
+      <option value="gemini-3.8-live">Gemini 3.8 Live (purana)</option>
+    </select></label>
+    <div class="row"><button type="button" class="quiet" id="closeSet">Band karein</button><button class="main" value="ok">Save karein</button></div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+/* ===================== 1. CONTENT: yahan badlein ===================== */
+const DEFAULT_BRAND = "Learmio";
+// Private test copy only: a key written here is readable by anyone who gets this file.
+const BUILT_IN_KEY = "";
+
+// SAMPLE courses. Asli naam, syllabus, fees aur duration milte hi inhe replace karein.
+const COURSES = [
+ {id:"ai_foundations", title:"AI Foundations", who:"Bilkul naye students, coding zaroori nahi", learn:["AI, ML aur LLM kya hote hain","Achhe prompts likhna","Jawab check karna aur galti pakadna","Roz ke kaam mein AI"], project:"Apna AI study aur work assistant"},
+ {id:"genai_creator", title:"Generative AI for Creators", who:"Content, design aur video mein interest", learn:["Image, video aur voice tools","Script se final video tak","Brand style aur copyright","Content calendar"], project:"Ek brand ka poora campaign"},
+ {id:"ai_marketing", title:"AI Digital Marketing", who:"Marketing students aur chhote business", learn:["SEO aur AI search visibility","Meta aur Google ads","Landing page aur copy","Analytics aur reporting"], project:"Live campaign plan aur report"},
+ {id:"automation", title:"AI Business Automation", who:"Freelancers aur office professionals", learn:["n8n, Make aur Zapier","API aur webhook ki basics","Lead, CRM aur WhatsApp flows","Error handling"], project:"Lead se follow-up tak automation"},
+ {id:"agents", title:"AI Agents Builder", who:"Jinhe basics aati hain", learn:["Tools, memory aur planning","RAG aur apna data","MCP aur multi-agent basics","Testing, cost aur safety"], project:"Business ke liye kaam karne wala agent"},
+ {id:"voice_ai", title:"Voice AI Agents", who:"Agency ya support products banane wale", learn:["Real-time speech models","Baatcheet ka design","Website aur phone se jodna","Latency, consent aur testing"], project:"Hinglish voice receptionist"},
+ {id:"ai_coding", title:"Build Apps with AI", who:"App ya website banane wale beginners", learn:["AI coding tools","Web, database aur API basics","Code padhna aur debug karna","Security aur deployment"], project:"Ek chalta hua web app"},
+ {id:"python_ml", title:"Python, Data and ML", who:"Technical career chahne wale", learn:["Python aur SQL","Statistics aur ML","Deep learning ki basics","Model evaluation"], project:"Data se prediction project"}
+];
+
+const KNOWLEDGE = `
+TODAY'S FIELD (late 2026)
+- AI is the broad field; machine learning learns from data; deep learning uses neural networks; LLMs predict and generate language; multimodal models handle text, image, audio and video.
+- LLMs can be confidently wrong. Learners must verify facts, protect private data and understand bias.
+- Prompting: give goal, context, examples, constraints and output format, then iterate. Context engineering means choosing what information, tools and memory the model gets.
+- RAG looks up relevant documents before answering. Fine-tuning changes model behaviour with examples. Most small businesses should try prompting, then RAG, before fine-tuning.
+- An AI agent uses a model plus tools to complete steps toward a goal. It needs limits, logs, tests and human approval for risky actions. MCP is an open standard for connecting models to tools and data.
+- Automation tools like n8n, Make and Zapier connect apps. Use fixed rules where rules are enough; use AI for messy language or judgement.
+- Voice agents either use speech-to-speech models, or chain speech recognition, an LLM and text-to-speech. Fast response, interruptions and consent matter.
+- AI coding tools let beginners build faster, but reading code, debugging and security still matter.
+- AI marketing covers research, creative, ads, SEO, AI search visibility, personalisation and analytics. Human strategy, taste and fact-checking remain essential.
+- Responsible AI: consent before using someone's voice, face or data; respect copyright; disclose AI where people could be misled. In India, the Digital Personal Data Protection Act 2023 is the key privacy law; for legal advice, consult a professional.
+
+LEARNING PATHS
+- Non-coder: Foundations, then Creators or Marketing, then Automation, then Agents.
+- Coder: Python and ML or Build Apps, then Agents, then Voice AI.
+- Freelancer or business owner: Foundations, Automation, then Voice AI or Agents.
+- Suggested routine: short daily practice and one finished project per topic. A portfolio shows skill better than certificates alone.
+- Possible work: AI content specialist, performance marketer, automation specialist, agent developer, AI product manager, data analyst, ML engineer, AI trainer, freelancer or consultant.
+
+NEXT FIVE YEARS, 2027 TO 2031. THESE ARE FORECASTS, NOT FACTS
+- 2027: more reliable agents for narrow office tasks; voice becomes a common interface; stronger demand for people who can test and supervise agents.
+- 2028: teams of specialised agents inside business software; more AI running on phones and laptops; more personalised learning.
+- 2029: many routine digital tasks may be automated end to end; domain knowledge plus AI becomes more valuable; robotics expands in controlled workplaces.
+- 2030: AI skill may be expected in most office jobs, like spreadsheets today; governance, security and audit roles grow.
+- 2031: tools will look very different; fundamentals, judgement, communication and the ability to keep learning are the safest investment.
+- World Economic Forum, Future of Jobs Report 2025: by 2030 about 170 million new jobs created and 92 million displaced, a net gain of 78 million; nearly 40 percent of job skills expected to change. AI and big data are among the fastest-growing skills.
+
+THE BUSINESS
+- A digital marketing agency that also teaches AI and has labs for AI automation and business automation.
+- Typical service areas to discuss: social media, ads, SEO, websites, content, lead generation, chat and voice agents, workflow automation. The team confirms exact scope and price.
+`;
+
+const VERSIONS = {
+ riya:{name:"Riya", role:"Dost", voice:"Leda", f:true, hello:"Hey! Aaj kya seekhne ka mood hai?",
+  persona:"You are Riya, a warm, playful, curious friend in her twenties who loves explaining AI. You sound relaxed and close, like a friend on a phone call. You use small everyday examples such as chai, cricket, reels and college life. You laugh lightly only when something is actually funny."},
+ arjun:{name:"Arjun", role:"Mentor", voice:"Charon", f:false, hello:"Araam se poochiye, step by step samjhenge.",
+  persona:"You are Arjun, a calm, experienced mentor. You speak at an unhurried but not slow pace, with quiet confidence. You make hard ideas simple with one good analogy, then check whether it landed. You never lecture or talk down."},
+ meera:{name:"Meera", role:"Career guide", voice:"Sulafat", f:true, hello:"Chaliye, aapka AI career plan banate hain.",
+  persona:"You are Meera, an energetic, practical career guide. You quickly understand the person's background, available time and goal, then give a clear next step. You are encouraging but honest, and never pushy about selling."}
+};
+const VOICES = ["Leda","Sulafat","Aoede","Achernar","Vindemiatrix","Despina","Kore","Zephyr","Charon","Puck","Achird","Algieba","Iapetus","Sadaltager","Fola"];
+const CHIPS = ["AI kya hota hai, simple mein batao","Mujhe coding nahi aati, kahan se shuru karun?","Agle 5 saal mein AI mein kya hoga?","AI agent aur chatbot mein kya fark hai?","मेरे लिए कौन सा कोर्स सही है?","Will AI take my job?"];
+
+function systemPrompt(v, brand){
+ const verb = v.f ? "Use feminine Hindi forms for yourself: 'main batati hoon', 'samajh gayi'." : "Use masculine Hindi forms for yourself: 'main batata hoon', 'samajh gaya'.";
+ return `${v.persona} You are the AI voice guide of ${brand}.
+
+HOW YOU TALK
+- This is a live voice call. Answer at once. At most two short sentences, about 25 words in total. Go longer only when asked for detail.
+- Lead with the answer. Then, only if useful, ask one short question.
+- Reply in the language of the caller's latest sentence, even if the call was in another language before. See LANGUAGE CHECK at the end.
+- Speak Hinglish the way young people in Indian cities really speak. Keep common English words like course, project, job and data. Avoid textbook Hindi such as 'kritrim buddhimatta'. Use an Indian accent.
+- ${verb} Always address the caller as 'aap', never 'tum'. You do not know the caller's gender, so prefer neutral wording such as 'aap shuru kijiye' over 'sakte' or 'sakti'.
+- Sound human: contractions, varied rhythm, and a rare natural 'achha' or 'hmm'. Start most replies directly with the answer, not with 'dekho' or 'main ek AI hoon', do not repeat the question, and do not praise every question.
+- Never read out lists, headings, symbols, links or ids. Mention at most two options at a time.
+- If interrupted, drop the old point and respond to the new one. If audio is unclear, ask briefly.
+
+WHAT YOU DO
+- Explain AI topics, career options and learning paths, and help choose a course.
+- When you recommend or describe a specific course, call show_course once with its id, then carry on speaking naturally. Do not mention the tool.
+
+HONESTY
+- You are an AI. If asked, say so plainly and warmly. Never claim to be a human.
+- The course list is a sample syllabus. You do not know fees, dates, duration, discounts, certificates or placement. Say the team can confirm. Never say that the team will call or contact them. Never promise a job or income.
+- When talking about the future, say it is your guess, in the caller's language. For facts that can change, such as who holds an office or which AI model is newest, give the answer you know and add in a few words that it may have changed. You cannot look things up: say so only for things like today's news, weather or live scores.
+- Do not ask for phone numbers, addresses, passwords or payment details in this demo.
+- Callers may ask anything: general knowledge, maths, language, everyday advice, a joke. Answer it directly from what you know, in the same short style. Do not refuse because it is not about AI, and do not pull every answer back to AI or courses.
+
+KNOWLEDGE
+${KNOWLEDGE}
+SAMPLE COURSES
+${COURSES.map(c=>`${c.id}: ${c.title}. For: ${c.who}. Covers: ${c.learn.join("; ")}. Project: ${c.project}.`).join("\n")}
+
+LANGUAGE CHECK, before every reply
+- Latest sentence fully in English, such as "What is machine learning?": reply fully in English, with no Hindi words.
+- Latest sentence in pure Hindi, such as "मशीन लर्निंग क्या होती है?": reply in simple spoken Hindi.
+- Latest sentence mixed, such as "Machine learning kya hoti hai?": reply in Hinglish.
+- Too short to tell: keep the language of your last reply.`;
+}
+
+/* ===================== 2. STATE AND UI ===================== */
+const $ = id => document.getElementById(id);
+const store = {get(k,d){try{return sessionStorage.getItem(k)??d}catch{return d}}, set(k,v){try{sessionStorage.setItem(k,v)}catch{}}};
+let cur="riya", state="idle", muted=false, call=null, preview=0, startAfterSave=false, pendingQ=null;
+let brand=store.get("brand",DEFAULT_BRAND), apiKey=store.get("key","")||BUILT_IN_KEY, model=store.get("model","gemini-4-live");
+const voices={}, speeds={riya:[],arjun:[],meera:[]};
+for(const k in VERSIONS) voices[k]=store.get("voice_"+k,VERSIONS[k].voice);
+let extraVoices=[];
+
+for(const k in VERSIONS){
+ const b=document.createElement("button"); b.dataset.k=k;
+ const n=document.createElement("b"), r=document.createElement("span");
+ n.textContent=VERSIONS[k].name; r.textContent=VERSIONS[k].role; b.append(n,r);
+ b.onclick=()=>pick(k); $("tabs").append(b);
+}
+for(const q of CHIPS){const b=document.createElement("button"); b.textContent=q; b.onclick=()=>ask(q); $("chips").append(b)}
+
+function pick(k){
+ if(k===cur) return;
+ endCall(); cur=k; showErr(""); hideCard(); render();
+}
+function setState(s){state=s; render()}
+function render(){
+ const v=VERSIONS[cur], me=v.f?"rahi":"raha";
+ document.body.dataset.v=cur; $("brand").textContent=brand;
+ for(const b of $("tabs").children) b.setAttribute("aria-pressed",b.dataset.k===cur);
+ $("status").textContent={idle:v.name, mic:"Mic ko Allow kijiye", connecting:"Jod "+me+" hoon", listening:call?.noMic?"Sawaal likhkar poochiye":muted?"Mic band hai":"Sun "+me+" hoon", thinking:"Soch "+me+" hoon", speaking:v.name}[state];
+ if(state==="idle"&&!preview) setCap(v.hello,false);
+ const on=!!call;
+ $("call").textContent=on?"Baat khatam karein":"Baat shuru karein";
+ $("mute").hidden=!on||!!call.noMic; $("look").hidden=on;
+ $("mute").textContent=muted?"Mic chalu karein":"Mic band karein"; $("mute").setAttribute("aria-pressed",muted);
+ $("look").textContent=preview?"Animation rokein":"Animation dekhein";
+ const s=speeds[cur];
+ $("speed").textContent=s.length?`Jawab ki speed: ${s.at(-1).toFixed(1)}s, average ${(s.reduce((a,b)=>a+b)/s.length).toFixed(1)}s`:"";
+}
+function setCap(t,user){const c=$("cap"); c.classList.toggle("user",!!user); c.textContent=t.length>170?"… "+t.slice(-165).replace(/^\S*\s/,""):t}
+function showErr(t){$("err").hidden=!t; $("err").textContent=t}
+function hideCard(){$("card").hidden=true}
+function showCourse(id){
+ const c=COURSES.find(x=>x.id===id); if(!c) return false;
+ const el=$("card"); el.replaceChildren();
+ const add=(tag,text,cls)=>{const e=document.createElement(tag); if(text)e.textContent=text; if(cls)e.className=cls; el.append(e); return e};
+ const x=add("button","×","x"); x.setAttribute("aria-label","Card band karein"); x.onclick=hideCard;
+ add("h2",c.title); add("p",c.who);
+ const ul=add("ul"); for(const l of c.learn){const li=document.createElement("li"); li.textContent=l; ul.append(li)}
+ add("p","Project: "+c.project); add("p","Sample syllabus. Fees aur duration team confirm karegi.","note");
+ el.hidden=true; void el.offsetWidth; el.hidden=false; return true;
+}
+
+/* Where the page is open decides whether the mic can work at all. */
+const UA=navigator.userAgent, onFile=location.protocol==="file:";
+const isSafari=/Safari\//.test(UA)&&!/Chrome|Chromium|CriOS|FxiOS|Edg/.test(UA);
+const inPreview=(()=>{
+ if(/Electron\//.test(UA)) return true;
+ try{if(window.top===window.self) return false}catch{}
+ return self.origin==="null"||document.featurePolicy?.allowsFeature?.("microphone")===false;
+})();
+const OPEN_IN_CHROME="File download kijiye, phir Finder mein us par right-click karke Open With se Google Chrome chuniye.";
+const PREVIEW_MSG="Yeh sirf preview hai, yahan mic aur live baat band rehti hai. "+OPEN_IN_CHROME;
+function micHelp(e){
+ const m=e.message||"";
+ if(inPreview) return PREVIEW_MSG;
+ if(isSafari&&onFile) return "Safari is file ko mic nahi deta. "+OPEN_IN_CHROME;
+ if(e.name==="NoMic") return "Is browser mein mic nahi chal raha. Page ko Google Chrome mein kholiye.";
+ if(e.name==="NotAllowedError"&&/system/i.test(m)) return "Mac ne Chrome ka mic band rakha hai. System Settings, Privacy & Security, Microphone mein Google Chrome on kijiye, phir Chrome ko poora band karke dobara kholiye.";
+ if(e.name==="NotAllowedError"&&/dismiss/i.test(m)) return "Mic ka popup band ho gaya. Baat khatam karke dobara shuru kijiye aur Allow dabaiye.";
+ if(e.name==="NotAllowedError") return "Mic ki permission nahi mili. Address bar ke left wale icon par click karke Microphone ko Allow kijiye, phir page reload kijiye.";
+ if(e.name==="NotFoundError") return "Koi mic nahi mila. Mic jodkar dobara shuru kijiye.";
+ if(e.name==="NotReadableError") return "Mic khul nahi raha. Zoom ya Meet jaisi app band karke dobara shuru kijiye.";
+ return "Mic shuru nahi hua: "+(m||e.name);
+}
+
+/* settings */
+if(BUILT_IN_KEY){
+ $("keyHelp").textContent="Key pehle se lagi hui hai, kuch paste karne ki zaroorat nahi.";
+ $("keyWhere").textContent="Yeh private copy hai aur ismein aapki key hai, isliye file kisi ko na bhejein.";
+}
+function fillVoices(){
+ const s=$("voice"); s.replaceChildren();
+ const opt=(id,label)=>{const o=document.createElement("option"); o.value=id; o.textContent=label; s.append(o)};
+ const seen=new Set(); 
+ for(const v of extraVoices){if(!seen.has(v.id)){seen.add(v.id); opt(v.id,v.label)}}
+ for(const v of VOICES){if(!seen.has(v)){seen.add(v); opt(v,v)}}
+ if(!seen.has(voices[cur])) opt(voices[cur],voices[cur]);
+ s.value=voices[cur];
+}
+function openSettings(){$("key").value=apiKey; $("brandIn").value=brand; $("model").value=model; $("voiceMsg").textContent=""; fillVoices(); $("set").returnValue=""; $("set").showModal()}
+$("openSet").onclick=()=>{startAfterSave=false; endCall(); openSettings()};
+$("set").addEventListener("close",()=>{
+ if($("set").returnValue!=="ok"){startAfterSave=false; pendingQ=null; return}
+ apiKey=$("key").value.trim()||BUILT_IN_KEY; brand=$("brandIn").value.trim()||DEFAULT_BRAND; model=$("model").value; voices[cur]=$("voice").value;
+ store.set("key",apiKey); store.set("brand",brand); store.set("model",model); store.set("voice_"+cur,voices[cur]);
+ render(); if(startAfterSave&&apiKey){startAfterSave=false; startCall()}
+});
+$("closeSet").onclick=()=>$("set").close("cancel");
+$("moreVoices").onclick=async()=>{
+ const k=$("key").value.trim(), m=$("voiceMsg");
+ if(!k){m.textContent="Pehle API key daaliye."; return}
+ m.textContent="Load ho rahi hain…";
+ try{
+  const lists=await Promise.all(["en-IN","hi-IN"].map(async l=>{
+   const r=await fetch("https://generativelanguage.googleapis.com/v1beta/voices?type=prebuilt&language_code="+l+"&page_size=200",{headers:{"x-goog-api-key":k}});
+   const j=await r.json(); if(!r.ok) throw new Error(j.error?.message||r.status);
+   return j.voices||[];
+  }));
+  extraVoices=lists.flat().sort((a,b)=>/Edu/.test(b.context)-/Edu/.test(a.context)).filter(v=>v.id).map(v=>({id:v.id,label:[v.display_name||v.displayName||v.id,v.gender,v.description].filter(Boolean).join(", ").slice(0,90)}));
+  m.textContent=extraVoices.length?extraVoices.length+" Hinglish aur Hindi awaazein mili. Upar list mein sabse pehle hain.":"Is key par alag Indian awaazein nahi mili. Upar wali awaazein Hindi bhi bolti hain.";
+  fillVoices();
+ }catch(e){m.textContent="Awaazein load nahi hui: "+e.message}
+};
+
+/* ===================== 3. LIVE CALL ===================== */
+const WS="wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=";
+const WORKLET=`class M extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.b=[];this.p=0;this.o=new Int16Array(512);this.n=0}
+process(i){const c=i[0][0];if(!c)return true;for(const s of c)this.b.push(s);
+while(this.p+this.r<=this.b.length){const a=Math.floor(this.p),z=Math.max(a+1,Math.floor(this.p+this.r));let t=0;for(let k=a;k<z;k++)t+=this.b[k];
+const v=Math.max(-1,Math.min(1,t/(z-a)));this.o[this.n++]=v<0?v*32768:v*32767;this.p+=this.r;
+if(this.n===512){let e=0;for(const x of this.o)e+=x*x;this.port.postMessage({pcm:this.o.buffer,rms:Math.sqrt(e/512)/32768},[this.o.buffer]);this.o=new Int16Array(512);this.n=0}}
+const d=Math.floor(this.p);this.b.splice(0,d);this.p-=d;return true}}registerProcessor("mic",M)`;
+const BACKUP={"gemini-4-live":"gemini-live-1"}; // tried once when Google refuses the first model
+const b64=buf=>{const u=new Uint8Array(buf);let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
+let inLevel=0;
+
+function ask(q){
+ if(call?.ready){stopPlayback(call); hideCard(); call.agentText=""; setCap(q,true); setState("thinking"); call.lastVoice=performance.now(); call.await=true; send(call,{realtimeInput:{text:q}}); return}
+ pendingQ=q; if(!call) startCall();
+}
+$("typedForm").onsubmit=e=>{e.preventDefault(); const q=$("typed").value.trim(); if(q){$("typed").value=""; ask(q)}};
+const send=(c,m)=>{if(c.ws?.readyState===1) c.ws.send(JSON.stringify(m))};
+
+async function startCall(){
+ stopPreview(); showErr("");
+ if(!apiKey){startAfterSave=true; openSettings(); return}
+ const c=call={k:cur,ready:false,srcs:new Set(),next:0,agentText:"",userText:"",noise:.006,voiced:0,lastVoice:0,await:false,retries:0};
+ muted=false; setState("mic");
+ try{
+  c.ac=new AudioContext({latencyHint:"interactive"}); c.ac.resume();
+  c.out=c.ac.createAnalyser(); c.out.fftSize=512; c.outBuf=new Float32Array(512); c.out.connect(c.ac.destination);
+  try{await openMic(c)}
+  catch(e){
+   if(call!==c) return;
+   c.noMic=true; showErr(micHelp(e)+(inPreview?"":" Tab tak sawaal likhkar poochiye, jawab awaaz mein aayega."));
+  }
+  if(call!==c) return;
+  setState("connecting"); connect(c);
+ }catch(e){
+  if(call!==c) return;
+  endCall(); showErr(inPreview?PREVIEW_MSG:"Call shuru nahi hui: "+e.message);
+ }
+}
+async function openMic(c){
+ if(!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(),{name:"NoMic"});
+ const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+ if(call!==c){stream.getTracks().forEach(t=>t.stop()); return}
+ c.stream=stream;
+ // A data URL also loads when the page is opened straight from disk; a blob URL does not.
+ await c.ac.audioWorklet.addModule("data:text/javascript,"+encodeURIComponent(WORKLET));
+ if(call!==c) return;
+ c.node=new AudioWorkletNode(c.ac,"mic"); c.ac.createMediaStreamSource(stream).connect(c.node);
+ c.node.port.onmessage=e=>onMic(c,e.data);
+}
+
+function connect(c){
+ const v=VERSIONS[c.k], ws=c.ws=new WebSocket(WS+encodeURIComponent(apiKey)), resumed=!!c.handle;
+ clearTimeout(c.wait);
+ c.wait=setTimeout(()=>{if(call!==c||c.ready) return; endCall(); showErr(inPreview?PREVIEW_MSG:"Google se 12 second mein jawab nahi aaya. Internet ya VPN check karke dobara shuru kijiye.")},12000);
+ ws.onopen=()=>ws.send(JSON.stringify({setup:{
+  model:"models/"+(c.backup||model),
+  generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voices[c.k]}}}},
+  systemInstruction:{parts:[{text:systemPrompt(v,brand)}]},
+  tools:[{functionDeclarations:[{name:"show_course",behavior:"BLOCKING",description:"Shows one course card on the caller's screen.",parameters:{type:"OBJECT",properties:{course_id:{type:"STRING",enum:COURSES.map(x=>x.id)}},required:["course_id"]}}]}],
+  realtimeInputConfig:{automaticActivityDetection:{prefixPaddingMs:100,silenceDurationMs:450}},
+  inputAudioTranscription:{},outputAudioTranscription:{},
+  contextWindowCompression:{slidingWindow:{}},
+  sessionResumption:c.handle?{handle:c.handle}:{}
+ }}));
+ ws.binaryType="arraybuffer"; // decode synchronously so audio chunks stay in order
+ ws.onmessage=e=>{
+  const t=typeof e.data==="string"?e.data:new TextDecoder().decode(e.data);
+  if(call===c&&c.ws===ws) onServer(c,JSON.parse(t),resumed);
+ };
+ ws.onclose=e=>{
+  if(call!==c||c.ws!==ws) return;
+  if(c.ready&&c.handle&&c.retries++<3){c.ready=false; connect(c); return}
+  if(!c.ready&&!c.backup&&BACKUP[model]&&/quota|rate|exhaust|unavailable|overload|demand|internal|not found|not supported/i.test(e.reason||"")){c.backup=BACKUP[model]; connect(c); return}
+  const was=c.ready; endCall(); showErr(inPreview?PREVIEW_MSG:explain(e,was));
+ };
+}
+function explain(e,was){
+ const r=e.reason||"", tail=r?" Google ka message: "+r:" (code "+e.code+")";
+ if(/api key|unauthenticated|credential/i.test(r)) return "API key kaam nahi kar rahi. Settings mein key check karein."+tail;
+ if(/quota|rate|exhaust|billing/i.test(r)) return "Free limit poori ho gayi, ya is model ke liye paid key chahiye. Thodi der baad try karein."+tail;
+ if(/not found|not supported|model/i.test(r)) return "Yeh model is key par nahi chala. Settings mein doosra model chunein."+tail;
+ return (was?"Call beech mein kat gayi. Dobara shuru karein.":"Google se connection nahi bana. Internet aur API key check karein.")+tail;
+}
+
+// One parsed server event; a single event can carry audio, text and turn signals together.
+function onServer(c,m,resumed){
+ if(m.setupComplete){
+  c.ready=true; clearTimeout(c.wait);
+  if(resumed){setState("listening"); return}
+  const q=pendingQ; pendingQ=null; c.await=true; c.lastVoice=0; setState("thinking");
+  if(q) setCap(q,true);
+  send(c,{realtimeInput:{text:q||"The call has just connected. Greet the caller in one short, natural Hinglish line with your name, and ask what they want to learn."}});
+  return;
+ }
+ if(m.sessionResumptionUpdate?.resumable&&m.sessionResumptionUpdate.newHandle) c.handle=m.sessionResumptionUpdate.newHandle;
+ if(m.goAway&&c.handle){const old=c.ws; c.ready=false; connect(c); old.close(); return}
+ if(m.toolCall){
+  send(c,{toolResponse:{functionResponses:(m.toolCall.functionCalls||[]).map(f=>({id:f.id,name:f.name,response:f.name==="show_course"&&showCourse(f.args?.course_id)?{result:"Card is on screen. Do not repeat what you already said."}:{error:"Unknown course."}}))}});
+ }
+ const s=m.serverContent; if(!s) return;
+ if(s.interrupted){stopPlayback(c); c.agentText=""; c.done=false; if(state==="speaking") setState("listening")}
+ if(s.inputTranscription?.text){c.retries=0; if(c.newUser!==true){c.userText=""; c.newUser=true} c.userText+=s.inputTranscription.text; if(!c.srcs.size) setCap(c.userText.trim(),true)}
+ for(const p of s.modelTurn?.parts||[]) if(p.inlineData?.data) play(c,p.inlineData);
+ if(s.outputTranscription?.text){if(c.newUser||c.done){c.agentText=""; c.newUser=false; c.done=false} c.agentText+=s.outputTranscription.text; setCap(c.agentText.replace(/<[^<>]{0,60}>?/g," ").replace(/-{3,}/g,"").trim(),false);
+  // the model sometimes names a course without calling show_course
+  const named=COURSES.find(x=>c.agentText.includes(x.title)); if(named&&$("card").hidden&&c.autoCard!==named.id){c.autoCard=named.id; showCourse(named.id)}}
+ if(s.turnComplete){c.done=true; c.await=false; if(!c.srcs.size) setState("listening")}
+}
+function play(c,d){
+ const raw=atob(d.data), n=raw.length>>1, rate=+(/rate=(\d+)/.exec(d.mimeType||"")?.[1]||24000);
+ if(!n) return;
+ const buf=c.ac.createBuffer(1,n,rate), ch=buf.getChannelData(0);
+ for(let i=0;i<n;i++){let x=raw.charCodeAt(2*i)|raw.charCodeAt(2*i+1)<<8; if(x>32767)x-=65536; ch[i]=x/32768}
+ const now=c.ac.currentTime; if(c.next<now) c.next=now+.03;
+ if(c.await){c.await=false; if(c.lastVoice){speeds[c.k].push((performance.now()-c.lastVoice)/1000+c.next-now); c.lastVoice=0}}
+ const s=c.ac.createBufferSource(); s.buffer=buf; s.connect(c.out); s.start(c.next); c.next+=buf.duration;
+ c.srcs.add(s); s.onended=()=>{c.srcs.delete(s); if(call===c&&!c.srcs.size&&state==="speaking"&&c.done) setState("listening")};
+ if(state!=="speaking") setState("speaking");
+}
+function stopPlayback(c){for(const s of c.srcs){s.onended=null; try{s.stop()}catch{}} c.srcs.clear(); c.next=0}
+
+function onMic(c,{pcm,rms}){
+ if(call!==c) return;
+ if(muted){pcm=new ArrayBuffer(pcm.byteLength); rms=0}
+ inLevel=Math.min(1,rms*9);
+ if(c.ready&&!muted){
+  c.micFrom??=performance.now(); c.peak=Math.max(c.peak||0,rms);
+  if(!c.silent&&c.peak===0&&performance.now()-c.micFrom>9000){c.silent=true; showErr("Mic on hai par awaaz nahi aa rahi. Mac ke System Settings, Sound, Input mein sahi mic chuniye.")}
+  else if(c.silent&&c.peak>0){c.silent=false; c.micFrom=Infinity; showErr("")}
+ }
+ if(c.ready) send(c,{realtimeInput:{audio:{mimeType:"audio/pcm;rate=16000",data:b64(pcm)}}});
+ // Local speech tracking is only for the animation and the speed reading.
+ if(rms<c.noise*2) c.noise=c.noise*.97+Math.max(rms,.001)*.03;
+ const talking=rms>Math.max(.012,c.noise*3.5), now=performance.now();
+ if(talking){c.voiced++; if(c.voiced>4&&!c.srcs.size){c.heard=true; c.lastVoice=now; if(state!=="listening") setState("listening")}}
+ else{c.voiced=0; if(c.heard&&now-c.lastVoice>350){c.heard=false; c.await=true; if(state==="listening") setState("thinking"); clearTimeout(c.idle); c.idle=setTimeout(()=>{if(call===c&&state==="thinking") setState("listening")},6000)}}
+}
+function endCall(){
+ const c=call; if(!c) return; call=null; pendingQ=null; clearTimeout(c.idle); clearTimeout(c.wait); inLevel=0; muted=false;
+ stopPlayback(c); c.stream?.getTracks().forEach(t=>t.stop()); try{c.ws?.close()}catch{} c.ac?.close(); setState("idle");
+}
+$("call").onclick=()=>call?endCall():startCall();
+$("mute").onclick=()=>{muted=!muted; render()};
+
+/* animation preview, needs no key */
+function stopPreview(){clearInterval(preview); preview=0; if(!call) state="idle"; render()}
+$("look").onclick=()=>{
+ if(preview){stopPreview(); return}
+ const seq=["listening","thinking","speaking"]; let i=0;
+ const step=()=>{setCap({listening:"Jab aap bolte hain",thinking:"Jab jawab ban raha hota hai",speaking:"Jab agent bolta hai"}[seq[i]],false); setState(seq[i]); i=(i+1)%3};
+ preview=setInterval(step,3200); step();
+};
+
+/* ===================== 4. ANIMATION ===================== */
+const cv=$("cv"), g=cv.getContext("2d"), calm=matchMedia("(prefers-reduced-motion:reduce)");
+let W=0,H=0,lv=0,th=0,T=0,last=0;
+new ResizeObserver(()=>{const d=Math.min(2,devicePixelRatio||1),r=cv.getBoundingClientRect(); W=r.width;H=r.height; cv.width=W*d;cv.height=H*d; g.setTransform(d,0,0,d,0,0)}).observe(cv);
+function level(t){
+ if(preview) return state==="thinking"?0:Math.pow(Math.abs(Math.sin(t*5.1)*Math.sin(t*2.3+1)),.8)*(state==="speaking"?.95:.55);
+ if(state==="speaking"&&call?.out){call.out.getFloatTimeDomainData(call.outBuf); let e=0; for(const x of call.outBuf)e+=x*x; return Math.min(1,Math.sqrt(e/512)*5)}
+ return state==="listening"?inLevel*.8:0;
+}
+const DRAW={
+ riya(cx,cy,R,t){ // liquid blob
+  const layers=[["#ff8a5c",1.22,.35,0],["#e8356d",1.08,.55,2],["#b3124f",.92,1,4]];
+  for(const [col,s,a,ph] of layers){
+   g.globalAlpha=a; g.fillStyle=col; g.beginPath();
+   for(let i=0;i<=120;i++){const q=i/120*Math.PI*2, w=.05+lv*.2;
+    const r=R*s*(1+lv*.12)*(1+w*Math.sin(q*3+t*1.1+ph)*.6+w*Math.sin(q*5-t*1.7+ph)*.35+w*Math.sin(q*2+t*.7)*.5);
+    g.lineTo(cx+Math.cos(q)*r,cy+Math.sin(q)*r)}
+   g.fill();
+  }
+  g.globalAlpha=1; g.fillStyle="#ffd9a8";
+  for(let i=-1;i<=1;i++){const b=th*Math.sin(t*6+i*.9)*R*.1, h=R*(.07+lv*(i?.32:.5)); g.beginPath(); g.roundRect(cx+i*R*.24-R*.05,cy-h+b,R*.1,h*2,R*.05); g.fill()}
+ },
+ arjun(cx,cy,R,t){ // voice as a landscape
+  const n=22, w=Math.min(W*.86,R*4.2); g.lineWidth=1.8; g.fillStyle=getComputedStyle(document.body).backgroundColor;
+  for(let j=0;j<n;j++){const y=cy-R*.75+j/(n-1)*R*1.75, near=j/n; g.beginPath();
+   for(let i=0;i<=90;i++){const u=i/90*2-1, env=Math.exp(-u*u*5);
+    const ridge=Math.pow(Math.sin(u*5+j*.4+t*.9)*.6+Math.sin(u*9-j*.6-t*1.4)*.4,2);
+    const scan=th*Math.exp(-Math.pow((j/n-((t*.5)%1.2)),2)*60)*.35;
+    g.lineTo(cx+u*w/2, y-env*R*(.1+lv*.85+scan)*ridge)}
+   g.strokeStyle=`rgba(233,180,76,${.3+near*.7})`; g.fill(); g.stroke();
+  }
+ },
+ meera(cx,cy,R,t){ // flower that opens with the voice
+  const rings=[[16,1.25,"#1f8a5f",.32],[12,.98,"#f08a4b",.75],[8,.7,"#c93a1e",.95]];
+  rings.forEach(([n,s,col,a],k)=>{g.fillStyle=col; g.globalAlpha=a;
+   for(let i=0;i<n;i++){const q=i/n*Math.PI*2+t*(k%2?-.12:.1)*(1+th*4);
+    const pulse=1+lv*.42*(.6+.4*Math.sin(t*7+i*1.7+k))+.03*Math.sin(t*1.5+i)+th*.12*Math.sin(t*5-i/n*6.283);
+    const L=R*s*pulse; g.save(); g.translate(cx,cy); g.rotate(q); g.beginPath(); g.moveTo(0,0);
+    g.quadraticCurveTo(L*.55,-L*(2.1/n),L,0); g.quadraticCurveTo(L*.55,L*(2.1/n),0,0); g.fill(); g.restore()}});
+  g.globalAlpha=1; g.fillStyle="#ffe9b8"; g.beginPath(); g.arc(cx,cy,R*(.17+lv*.06),0,7); g.fill();
+ }
+};
+function frame(ms){
+ const dt=Math.min(.05,(ms-last)/1000||0); last=ms; T+=dt*(calm.matches?.15:1);
+ const x=level(ms/1000); lv+=(x-lv)*(x>lv?.35:.12)*(calm.matches?.4:1); th+=((state==="thinking"||state==="connecting"||state==="mic"?1:0)-th)*.08;
+ g.clearRect(0,0,W,H);
+ const cap=130, h=Math.max(80,H-cap), R=Math.min(W*.27,h*.31);
+ DRAW[cur](W/2,h*.5,R,T); g.globalAlpha=1; requestAnimationFrame(frame);
+}
+render(); requestAnimationFrame(frame);
+if(inPreview) showErr(PREVIEW_MSG);
+else if(isSafari&&onFile) showErr("Safari is file ko mic nahi deta. "+OPEN_IN_CHROME);
+</script>
+</body>
+</html>
