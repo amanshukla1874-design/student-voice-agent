@@ -1,0 +1,16 @@
+{
+  "name": "student-voice-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Hinglish, Hindi and English voice agent for students learning AI",
+  "scripts": {
+    "start": "http-server . -p 8000 -c-1",
+    "test": "node --test tests/page.test.mjs",
+    "live-check": "node tests/live-check.mjs"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1",
+    "playwright-core": "^1.66.1"
+  }
+}
